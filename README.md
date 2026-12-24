@@ -26,7 +26,7 @@ If you find this project useful, please take a second to give it a star on Githu
 ## **Main Features**
 * Core functionality is creating either a whitelist or a blacklist in the firewall using automatically downloaded IP lists for user-specified countries.
 
-* IP lists are fetched either from **RIPE** (regional Internet registry for Europe, the Middle East and parts of Central Asia). Additional supported IP list sources are **ipdeny**, **MaxMind** and **IPinfo**. All supported sources provide updated IP lists for all regions.
+* IP lists are fetched either from **RIPE** (regional Internet registry for Europe, the Middle East and parts of Central Asia). Additional supported IP list sources are **ipdeny**, **MaxMind**, **IPinfo** and **IP2Location**. All supported sources provide updated IP lists for all regions.
 
 * All firewall rules and IP sets required for geoblocking to work are created automatically during the initial setup.
 
@@ -70,6 +70,7 @@ If you find this project useful, please take a second to give it a star on Githu
 - Implements smart update of IP lists via data timestamp checks, which avoids unnecessary downloads and reconfiguration of the firewall.
 - For inbound geoblocking, uses the "prerouting" hook in kernel's netfilter component which shortens the path unwanted packets travel in the system and may reduce the CPU load if any additional firewall rules process incoming traffic down the line.
 - Supports the 'ipdeny' source which provides aggregated IP lists (useful for embedded devices with limited memory).
+- Supports the 'ip2location' source, which fetches country IP lists from the free IP2Location CIDR Export (https://cidr.ip2location.com) and requires no account or license key.
 - Scripts are only active for a short time when invoked either directly by the user or by the init script/reboot cron job/update cron job.
 
 </details>
@@ -83,7 +84,7 @@ If you find this project useful, please take a second to give it a star on Githu
 - Extensive and (usually) up-to-date documentation.
 - Comes with an uninstall script which completely removes the suite and the geoblocking firewall rules. No restart is required.
 - Sane settings are applied during installation by default, but also lots of command-line options for advanced users or for special corner cases are provided.
-- Pre-installation, provides a utility _(check-ip-in-source.sh)_ to check whether specific IP addresses you might want to blacklist or whitelist are indeed included in the IP lists fetched from the source (RIPE, ipdeny, MaxMind or IPinfo).
+- Pre-installation, provides a utility _(check-ip-in-source.sh)_ to check whether specific IP addresses you might want to blacklist or whitelist are indeed included in the IP lists fetched from the source (RIPE, ipdeny, MaxMind, IPinfo or IP2Location).
 - Post-installation, provides a utility (symlinked to _'geoip-shell'_) for the user to change geoblocking config (turn geoblocking on or off, configure outbound geoblocking, change country codes, change geoblocking mode, change IP lists source, change the cron schedule etc).
 - Post-installation, provides a command _('geoip-shell status')_ to check geoblocking status, which also reports if there are any issues.
 - In case of an error or invalid user input, provides useful error messages to help with troubleshooting.
@@ -197,7 +198,7 @@ _(for detailed description of this feature, read [NOTES.md](/Documentation/NOTES
 
 `geoip-shell <on|off>`
 
-**To change IP lists source:** `geoip-shell configure -u <ripe|ipdeny|maxmind|ipinfo>`
+**To change IP lists source:** `geoip-shell configure -u <ripe|ipdeny|maxmind|ipinfo|ip2location>`
 
 **To have certain trusted IP addresses or IP ranges, either in your LAN or anywhere on the Internet, bypass geoblocking:**
 
@@ -393,7 +394,7 @@ For information about OpenWrt support, read the [OpenWrt README](/OpenWrt/README
 
 ## **Privacy**
 geoip-shell does not share your data with anyone.
-If you are using the ipdeny or maxmind or ipinfo source then note that they are a 3rd party which has its own data privacy policy.
+If you are using the ipdeny, maxmind, ipinfo or ip2location source then note that they are a 3rd party which has its own data privacy policy.
 
 ## **P.s.**
 

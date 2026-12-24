@@ -38,10 +38,10 @@ get_path fetch_path "${p_name}-fetch.sh" /usr/bin
 usage() {
 cat <<EOF
 
-Usage: $me -c <country_code> -i <"IP [IP ... IP]"> [-u <ripe|ipdeny|maxmind|ipinfo>] [-d] [-h]
+Usage: $me -c <country_code> -i <"IP [IP ... IP]"> [-u <ripe|ipdeny|maxmind|ipinfo|ip2location>] [-d] [-h]
 
 For each of the specified IP addresses, checks whether it belongs to one of the IP ranges
-    in the list fetched from a source (RIPE / ipdeny / MaxMind / IPinfo) for a given country code.
+    in the list fetched from a source (RIPE / ipdeny / MaxMind / IPinfo / IP2Location) for a given country code.
 Accepts a mix of ipv4 and ipv6 addresses.
 
 Requires the 'grepcidr' utility
@@ -50,7 +50,7 @@ Options:
   -c <country_code>               : 2-letter country code
   -i <"ip_addresses">             : IP addresses to check
                                     if specifying multiple addresses, use double quotes
-  -u <ripe|ipdeny|maxmind|ipinfo> : Source to check in. By default checks in RIPE.
+  -u <ripe|ipdeny|maxmind|ipinfo|ip2location> : Source to check in. By default checks in RIPE.
 
   -d  : Debug
   -h  : This help

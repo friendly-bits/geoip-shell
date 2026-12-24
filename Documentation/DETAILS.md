@@ -141,7 +141,7 @@ These options apply to geoblocking in both directions.
 
 `-f <ipv4|ipv6|"ipv4 ipv6">`: Families (defaults to 'ipv4 ipv6'). Use double quotes for multiple families.
 
-`-u [ripe|ipdeny|maxmind|ipinfo]`: Change IP lists source.
+`-u [ripe|ipdeny|maxmind|ipinfo|ip2location]`: Change IP lists source.
 
 `-i <[ifaces]|auto|all>`: Change which network interfaces geoip firewall rules are applied to. `auto` will attempt to automatically detect WAN network interfaces. `auto` works correctly in **most** cases but not in **every** case. Don't use `auto` if the machine has no dedicated WAN network interfaces. The automatic detection occurs only when manually triggered by the user via this command.
 
@@ -150,7 +150,7 @@ These options apply to geoblocking in both directions.
 `-t <"[trusted_ips]|none">`: Specify trusted IP addresses or IP ranges (anywhere on the Internet) to exclude from geoip blocking (both ipv4 and ipv6).
 
 `-U <auto|pause|none|"[ip_addresses]">`: Policy for allowing automatic IP list updates when outbound geoblocking is enabled. Use `auto` to detect server IP addresses automatically once and always allow outbound connection to detected addresses. Or use `pause` to always temporarily pause outbound geoblocking before fetching IP list updates.
-Or specify IP addresses for IP lists source (ripe / ipdeny / maxmind / ipinfo) to allow - for multiple addresses, use double quotes.
+Or specify IP addresses for IP lists source (ripe / ipdeny / maxmind / ipinfo / ip2location) to allow - for multiple addresses, use double quotes.
 Or use `none` to remove previously assigned server IP addresses and disable this feature.
 
 `-L <path>`: Set custom path to directory where local IP lists will be stored. Default is '/etc/geoip-shell' for OpenWrt, '/var/lib/geoip-shell' for all other systems.
@@ -234,7 +234,7 @@ List ID has the format of `<country_code>_<family>`. For example, **US_ipv4** an
 
 
 **geoip-shell-fetch.sh**
-- Fetches IP lists for given list IDs from one of the supported sources: RIPE, ipdeny, MaxMind, IPinfo.
+- Fetches IP lists for given list IDs from one of the supported sources: RIPE, ipdeny, MaxMind, IPinfo, IP2Location.
 - Parses, validates, compiles the downloaded lists, and saves each one to a separate file.
 - Implements extensive sanity checks at each stage (fetching, parsing, validating and saving) and handles errors if they occur.
 
@@ -248,7 +248,7 @@ Options:
 
 `-s <path>`        : Path to a file to register fetch results in.
 
-`-u <ripe|ipdeny|maxmind|ipinfo>` : Use this IP list source for download. Supported sources: ripe, ipdeny, maxmind, ipinfo.
+`-u <ripe|ipdeny|maxmind|ipinfo|ip2location>` : Use this IP list source for download. Supported sources: ripe, ipdeny, maxmind, ipinfo, ip2location.
 
 Extra options:
 
@@ -283,6 +283,6 @@ Actions: `add`, `update`, `restore`, `on`, `off`
 
 `sh check-ip-in-source.sh -c <country_code> -i <"IP [IP] [IP] ... [IP]"> [-u <source>]`
 
-- Supported sources are `ripe`, `ipdeny`, `maxmind`, `ipinfo`.
+- Supported sources are `ripe`, `ipdeny`, `maxmind`, `ipinfo`, `ip2location`.
 - Any combination of ipv4 and ipv6 addresses is supported.
 - If passing multiple IP addresses, use double quotes around them.

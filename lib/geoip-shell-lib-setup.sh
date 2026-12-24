@@ -300,6 +300,7 @@ pick_source_ips() {
 		ripe) src_domains="${ripe_url_api%%/*}${_nl}${ripe_url_stats%%/*}" ;;
 		ipdeny) src_domains="${ipdeny_ipv4_url%%/*}" ;;
 		ipinfo) src_domains="${ipinfo_url%%/*}" ;;
+		ip2location) src_domains="${ip2location_url%%/*}" ;;
 		maxmind) src_domains="download.maxmind.com${_nl}www.maxmind.com${_nl}mm-prod-geoip-databases.a2649acb697e2c09b632799562c076f2.r2.cloudflarestorage.com"
 	esac
 
