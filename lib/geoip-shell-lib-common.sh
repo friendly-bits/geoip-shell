@@ -1620,7 +1620,7 @@ unisleep() {
 
 VALID_REGISTRIES="RIPENCC ARIN APNIC AFRINIC LACNIC"
 valid_families="ipv4 ipv6"
-VALID_SRCS_COUNTRY="ripe ipdeny maxmind ipinfo"
+VALID_SRCS_COUNTRY="ripe ipdeny maxmind ipinfo ip2location"
 DEF_SRC_COUNTRY="ripe"
 VALID_SRCS_ASN=ipinfo_app
 DEF_SRC_ASN="ipinfo_app"
@@ -1632,6 +1632,7 @@ ipdeny_ipv6_url=www.ipdeny.com/ipv6/ipaddresses/aggregated
 maxmind_url=download.maxmind.com/geoip/databases
 ipinfo_url=ipinfo.io/data
 ipinfo_app_url=ipinfo.app/api/text/list
+ip2location_url=cidr.ip2location.com
 
 # set some vars for debug and logging
 : "${me:="${0##*/}"}"
@@ -1649,6 +1650,7 @@ nointeract_usage="Non-interactive setup. Will not ask any questions."
 # IP regex
 export ipv4_regex='((25[0-5]|(2[0-4]|1[0-9]|[1-9]|)[0-9])\.){3}(25[0-5]|(2[0-4]|1[0-9]|[1-9]|)[0-9])' \
 	ipv6_regex='([0-9a-f]{0,4})(:[0-9a-f]{0,4}){2,7}' \
+	ipv6_regex_ip2location='([0-9a-f]{0,4})(:[0-9a-f]{0,4}){2,8}' \
 	maskbits_regex_ipv4='(3[0-2]|([1-2][0-9])|[6-9])' \
 	maskbits_regex_ipv6='(12[0-8]|((1[0-1]|[1-9])[0-9])|[6-9])'
 export \

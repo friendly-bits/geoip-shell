@@ -76,7 +76,7 @@ ${purple}General options for the 'configure' action${n_c} (affects geoblocking i
   ${blue}-f <ipv4|ipv6|"ipv4 ipv6">${n_c} :
 ${sp8}IP families (defaults to 'ipv4 ipv6'). Use double quotes for multiple families.
 
-  ${blue}-u <ripe|ipdeny|maxmind|ipinfo>${n_c} :
+  ${blue}-u <ripe|ipdeny|maxmind|ipinfo|ip2location>${n_c} :
 ${sp8}Specify IP list source.
 
   ${blue}-i <"[ifaces]"|auto|all>${n_c} :

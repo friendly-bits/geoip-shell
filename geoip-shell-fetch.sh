@@ -32,7 +32,7 @@ cat <<EOF
 
 Usage: $me -t <"country"|"asn"> -l <"list_ids"> -p <path> [-s <path>] [-u <"source">] [-f] [-d] [-V] [-h]
 
-1) Fetches IP lists for given country codes from either: RIPE API, ipdeny, MaxMind, IPinfo
+1) Fetches IP lists for given country codes from either: RIPE API, ipdeny, MaxMind, IPinfo, IP2Location
 	(supports any combination of ipv4 and ipv6 lists)
 
 2) Parses, validates the downloaded lists, and saves each one to a separate file.
@@ -42,7 +42,7 @@ Options:
   -l <"list_ids"> $sp16: $list_ids_usage
   -p <path>       $sp16: Path to directory where downloaded and compiled IP lists will be stored.
   -s <path>       $sp16: Path to a file to register fetch results in.
-  -u <ripe|ipdeny|maxmind|ipinfo> : Specify IP list source.
+  -u <ripe|ipdeny|maxmind|ipinfo|ip2location> : Specify IP list source.
  
   -r : Raw mode (outputs newline-delimited lists rather than nftables-ready ones)
   -f : Force using fetched lists even if list timestamp didn't change compared to existing list
@@ -228,6 +228,29 @@ get_src_dates_maxmind() {
 	:
 }
 
+# get list time based on the "Database Last Updated" line in the header of the downloaded list
+get_src_dates_ip2location() {
+	for list_id in $valid_lists; do
+		curr_l_name_lc="${list_id%%_*}"; tolower curr_l_name_lc
+		family="${list_id#*_}"
+		server_url="https://${ip2location_url}/${family}/country/cidr/${curr_l_name_lc}"
+
+		debugprint "getting date from url '$server_url'..."
+
+		# keep the downloaded list so that process_l_name() doesn't have to fetch it again
+		fetched_file="${FETCH_TMP_DIR}/${p_name}_fetched-${list_id}.tmp"
+		$fetch_cmd_date "$server_url" > "$fetched_file"
+
+		server_date="$(
+			sed -n '/^# Database Last Updated:/{s/^# Database Last Updated:[[:blank:]]*//;s/-//g;p;q;}' "$fetched_file"
+		)"
+		unset fetched_file
+
+		reg_server_date "$server_date" "$list_id" IP2LOCATION
+	done
+	:
+}
+
 # get list time based on Last Modified string in HTTP response
 get_src_dates_ipinfo() {
 	server_url="https://${ipinfo_url}/ipinfo_${ipinfo_db_name}.csv.gz?token=${ipinfo_token}"
@@ -250,6 +273,13 @@ get_src_dates_ipinfo() {
 		reg_server_date "$ipinfo_db_date" "$list_id" IPINFO
 	done
 	:
+}
+
+parse_ip2location_country() {
+	in_file="$1" out_file="$2"
+	grep -v '^#' "$in_file" | grep '[^[:blank:]]' > "$out_file" && [ -s "$out_file" ] &&
+		return 0
+	return 1
 }
 
 parse_ripe_country() {
@@ -380,6 +410,7 @@ check_updates() {
 			ripe) get_src_dates_ripe ;;
 			maxmind) get_src_dates_maxmind ;;
 			ipinfo) get_src_dates_ipinfo ;;
+			ip2location) get_src_dates_ip2location ;;
 			*) die_f "Unexpected country IP list source: '$dl_src'."
 		esac
 	else
@@ -402,8 +433,12 @@ check_updates() {
 		time_diff=$(( time_now - src_time ))
 
 		# warn the user if the date on the server is older than now by more than a week
-		if [ "$time_diff" -gt 604800 ]; then
-			msg1="Newest IP list for '$list_id' on the $dl_src_cap server is dated '$src_date_compat' which is more than 7 days old."
+		# (5 weeks for ip2location, since the "Database Last Updated" date of its CIDR export
+		# can lag behind the twice-monthly database updates)
+		stale_limit=604800
+		[ "$dl_src" = ip2location ] && stale_limit=3024000
+		if [ "$time_diff" -gt "$stale_limit" ]; then
+			msg1="Newest IP list for '$list_id' on the $dl_src_cap server is dated '$src_date_compat' which is more than $((stale_limit / 86400)) days old."
 			msg2="Either your clock is incorrect, or $dl_src_cap is not updating the list for '$list_id'."
 			msg3="If it's the latter, please notify the developer."
 			echolog -warn "$msg1" "$msg2" "$msg3"
@@ -546,6 +581,10 @@ process_l_name() {
 				fetched_file="${fetched_path_prefix}${list_id}.tmp"
 				rm_fetched_list_id=1
 				dl_url="" ;;
+			ip2location)
+				fetched_file="${fetched_path_prefix}${list_id}.tmp"
+				rm_fetched_list_id=1
+				dl_url="${ip2location_url}/${family}/country/cidr/${curr_l_name_lc}" ;;
 			ipdeny)
 				fetched_file="${fetched_path_prefix}${list_id}.tmp"
 				rm_fetched_list_id=1
@@ -567,7 +606,7 @@ process_l_name() {
 			case "$dl_src" in
 				ripe) fetch_subj="IP list for country '${purple}$curr_l_name${n_c}'" ;;
 				maxmind|ipinfo) list_failed "Fetched file '$fetched_file' for list ID '$list_id' not found"; return 1 ;;
-				ipdeny) fetch_subj="IP list for '${purple}$list_id${n_c}'"
+				ipdeny|ip2location) fetch_subj="IP list for '${purple}$list_id${n_c}'"
 			esac
 			printf '\n%s\n' "Fetching the $fetch_subj from $dl_src_cap..."
 
@@ -580,6 +619,11 @@ process_l_name() {
 		[ -s "$fetched_file" ] || { list_failed "$FAIL fetch the $fetch_subj from $dl_src_cap."; continue; }
 
 		case "$dl_src" in
+			ip2location)
+				printf %s "Parsing IP list '${purple}$list_id${n_c}':  "
+				parse_ip2location_country "$fetched_file" "$parsed_list" ||
+					{ list_failed "$FAIL parse the IP list for '$list_id'."; continue; }
+				OK ;;
 			ripe)
 				printf %s "Parsing IP list '${purple}$list_id${n_c}':  "
 				parse_ripe_country "$fetched_file" "$parsed_list" "$family" ||
@@ -597,6 +641,13 @@ process_l_name() {
 				case "$family" in
 					ipv4) addr_regex="$ip_or_range_regex_ipv4" ;;
 					ipv6) addr_regex="$ip_or_range_regex_ipv6"
+				esac ;;
+			ip2location)
+				# some valid ipv6 prefixes here are written with 8 colons (e.g. 2a01:4f8:cfff:3:1:63:1::/112),
+				# which the default ipv6 regex rejects
+				case "$family" in
+					ipv4) addr_regex="$range_regex_ipv4" ;;
+					ipv6) addr_regex="${ipv6_regex_ip2location}/$maskbits_regex_ipv6"
 				esac ;;
 			*)
 				case "$family" in
@@ -657,7 +708,7 @@ get_fetch_util() {
 	gfu_src="$6" gfu_src_cap="$7"
 	gfu_main_timeout=16
 	case "$gfu_src" in
-		ipdeny|maxmind|ipinfo|ipinfo_app) gfu_main_timeout=16 ;;
+		ipdeny|maxmind|ipinfo|ipinfo_app|ip2location) gfu_main_timeout=16 ;;
 		ripe) gfu_main_timeout=22 # ripe api may be slow at processing initial request for a non-ripe region
 	esac
 
@@ -836,6 +887,8 @@ FETCH_TMP_DIR=${GEOTEMP_DIR:-"/tmp"}/fetch
 case "$dl_src" in
 	ripe) con_check_url="${ripe_url_api%%/*}" ;;
 	ipdeny) con_check_url="${ipdeny_ipv4_url%%/*}" ;;
+	# the site root returns 403, so check a country list URL instead
+	ip2location) con_check_url="${ip2location_url%%/*}/ipv4/country/cidr/us" ;;
 	ipinfo_app) con_check_url="${ipinfo_app_url%%/*}" ;;
 	maxmind)
 		checkvars maxmind_url mm_license_type mm_acc_id mm_license_key
